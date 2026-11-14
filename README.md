@@ -49,7 +49,7 @@ Après un clone, reconstruire la base avec `php artisan migrate:fresh --seed`. A
 ![Formulaire avec erreurs de validation](screenshots/s05-formulaire.png)
 ### Session 06
 
-![Formulaire de modification prérempli](screenshots/s06-modification.png)
+![Formulaire de modification prérempli](screenshots/s06_modification.png)
 
 ![Confirmation de suppression](screenshots/s06-suppression.png)
 ### Session 07
