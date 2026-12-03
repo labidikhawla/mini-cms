@@ -1,0 +1,148 @@
+{
+  "info": {
+    "_postman_id": "c8a1d4f2-6b3e-4c9d-8a7f-2e5b1d0c9a63",
+    "name": "Mini-CMS API",
+    "description": "Défi — Niveau 1.\n\nDeux variables de collection : base_url = http://localhost:8000 et token (vide au départ).\n\nOrdre : Connexion → Articles → Créer un article → Déconnexion.\n\nConnexion enregistre le jeton dans la variable de collection token (onglet Scripts → Post-response, pm.collectionVariables.set).\nCréer un article et Déconnexion héritent du Bearer {{token}} défini au niveau de la collection (Authorization → Inherit auth from parent).\n\nVérification : lancez Connexion puis Créer un article (changez le slug si 422) : 201, sans coller aucun jeton.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Connexion",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('Jeton recu', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+              "pm.collectionVariables.set('token', body.token);",
+              "console.log('token enregistre dans les variables de collection.');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/login",
+          "host": ["{{base_url}}"],
+          "path": ["api", "login"]
+        },
+        "auth": { "type": "noauth" },
+        "description": "Pas de jeton ici. Le script de post-réponse enregistre body.token dans la variable de collection token."
+      }
+    },
+    {
+      "name": "Articles",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('2 articles maximum', () => pm.expect(pm.response.json().data.length).to.be.at.most(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/posts?per_page=2",
+          "host": ["{{base_url}}"],
+          "path": ["api", "posts"],
+          "query": [
+            { "key": "per_page", "value": "2" }
+          ]
+        },
+        "auth": { "type": "noauth" },
+        "description": "Lecture publique : aucun jeton."
+      }
+    },
+    {
+      "name": "Créer un article",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('201 Created (Bearer herite)', () => pm.response.to.have.status(201));",
+              "pm.test('Article cree', () => pm.expect(body.data.slug).to.eql('article-defi-01'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Article du defi\",\n  \"slug\": \"article-defi-01\",\n  \"excerpt\": \"Cree sans coller de jeton.\",\n  \"body\": \"Le contenu complet de cet article, envoye en JSON.\",\n  \"is_published\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/posts",
+          "host": ["{{base_url}}"],
+          "path": ["api", "posts"]
+        },
+        "description": "Authorization laissée sur « Inherit auth from parent » : le Bearer {{token}} vient de la collection. Si 422 (slug déjà utilisé), changez article-defi-01 en article-defi-02, puis renvoyez."
+      }
+    },
+    {
+      "name": "Déconnexion",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/logout",
+          "host": ["{{base_url}}"],
+          "path": ["api", "logout"]
+        },
+        "description": "Hérite du Bearer {{token}} : le jeton courant est révoqué côté serveur."
+      }
+    }
+  ]
+}
